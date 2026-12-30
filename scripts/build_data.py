@@ -1,6 +1,6 @@
 """從官方原始檔產生 data/*.json。
 用法：python scripts/build_data.py <原始檔資料夾>
-原始檔（下載網址見 README）：a1_now.csv、a2_*.zip（當年）、y111.zip～y114.zip（歷年）、speed.csv、roads.json、orig_rows.json、orig_ids.json
+原始檔（下載網址見 README）：a1_now.csv、a2_*.zip（當年）、y111.zip～y114.zip（歷年）、speed.csv、roads.json、orig_rows.json
 """
 import csv, glob, heapq, io, json, math, re, sys, zipfile
 from collections import Counter, defaultdict
