@@ -60,7 +60,7 @@ h3{font-size:16px;font-weight:600;margin:24px 0 8px}
 footer{margin-top:auto;padding-top:32px;font-size:14px;color:var(--mute)}
 .chips{position:absolute;z-index:900;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
 .chips button,.maptools button{pointer-events:auto;background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 14px 0 10px;min-height:40px;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--mute)}
-.chips [aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.chips [aria-pressed=true]{color:#fff;background:var(--ink);border-color:var(--ink)}
 .chips svg{width:18px;height:18px}
 .maptools{position:absolute;z-index:900;right:16px;bottom:32px;display:flex;gap:8px}
 .maptools button{color:var(--ink);padding:0 16px}
@@ -81,7 +81,7 @@ footer{margin-top:auto;padding-top:32px;font-size:14px;color:var(--mute)}
 .leaflet-top{top:62px}
 .pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);color:var(--ink)}
 .pin svg{width:17px;height:17px}
-.far .pin{width:11px;height:11px;margin:8.5px}.far .pin svg{display:none}
+.far .pin{width:8px;height:8px;margin:10px;border-width:1px}.far .pin svg{display:none}
 .pin.mine{border-color:var(--blue);color:var(--blue)}
 .far .pin.on{width:20px;height:20px;margin:4px}
 .pin.on{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -99,7 +99,7 @@ footer{margin-top:auto;padding-top:32px;font-size:14px;color:var(--mute)}
  .legend{left:12px;bottom:26px;padding:8px 10px;font-size:12px}
  .legend ul{gap:8px}.legend i{width:26px}.legend .key{margin-top:4px}
  .leaflet-control-zoom{display:none}
- .far .pin{width:8px;height:8px;margin:10px}
+ .far .pin{width:7px;height:7px;margin:10.5px}
  .stats{gap:24px;margin:20px 0}.stats dd{font-size:28px}
  .tabs{justify-content:space-between;gap:8px}
  .pick{top:68px;width:92%}

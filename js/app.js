@@ -60,7 +60,7 @@ function initMap() {
     layers.risk.addLayer(line).addLayer(hit); segLine.set(s.id, line);
   }
   for (const [r, list] of Object.entries({ "台9線": [105, 110, 115, 120, 130, 140, 150, 160, 165], "台9丁線": [5, 10, 40, 50, 60] })) for (const k of list) {
-    const p = kmPoint(r, k); if (p) L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "km", html: r === "台9線" ? `${k}K` : `台9丁 ${k}K`, iconSize: null, iconAnchor: r === "台9線" ? [44, 8] : [-14, 8] }) }).addTo(casing);
+    const p = kmPoint(r, k); if (p) L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "km", html: `${r.slice(0, -1)} ${k}K`, iconSize: null, iconAnchor: r === "台9線" ? [72, 8] : [-14, 8] }) }).addTo(casing);
   }
   drawPins(); for (const t of S.on) layers[t].addTo(map);
   const size = () => $("#map").classList.toggle("far", map.getZoom() < 11.5); map.on("zoomend", size);
@@ -69,7 +69,7 @@ function initMap() {
   $("#fit").onclick = () => fit(true);
   $("#base").onclick = e => { const on = map.hasLayer(gray); (on ? photo : gray).addTo(map); map.removeLayer(on ? gray : photo); e.currentTarget.textContent = on ? "一般地圖" : "衛星圖"; };
 }
-function kmPoint(road, k) { const s = segs.find(x => x.road === road && x.km === k); return s ? s.path[0] : null; }
+function kmPoint(road, k) { const s = segs.find(x => x.road === road && x.km === k); if (s) return s.path[0]; const b = segs.find(x => x.road === road && x.km === k - 1); return b ? b.path[b.path.length - 1] : null; }
 function fit(anim) { map.fitBounds(L.latLngBounds(Object.values(roads).flat()), { paddingTopLeft: [24, phone.matches ? 60 : 72], paddingBottomRight: [24, phone.matches ? 122 : 40], animate: anim && !calm.matches }); }
 function drawPins() {
   for (const t in TYPES) if (t !== "risk") layers[t].clearLayers();
@@ -160,7 +160,7 @@ function segDetail(s) {
   const known = s.causes.filter(c => !/尚未發現|不明原因/.test(c[0]));
   const rest = s.n - known.reduce((a, c) => a + c[1], 0);
   return [el("h2", {}, segName(s)),
-    el("p", { className: "desc" }, `${place(s.road, s.km)}。五年來有 ${s.n} 件傷亡事故，${s.deaths ? `${s.deaths} 人死亡、` : ""}${s.injuries} 人受傷，件數排第 ${s.rank}。`),
+    el("p", { className: "desc" }, `${place(s.road, s.km)}。五年來有 ${s.n} 件傷亡事故，${s.deaths ? `${s.deaths} 人死亡、` : ""}${s.injuries} 人受傷，在 ${segs.length} 段裡排第 ${s.rank}。`),
     el("h3", {}, "每年件數"),
     el("ul", { className: "years" }, ...ys.map(y => el("li", {}, el("b", {}, String(s.years[y] || 0)), el("span", { css: { height: (s.years[y] || 0) / top * 64 + "px" } }), y))),
     el("p", { className: "note" }, `${meta.last.slice(0, 4)} 年還沒滿一年。`),
@@ -261,9 +261,9 @@ async function start() {
   catch { $("#lead").textContent = "資料讀取失敗，請重新整理。"; $("#home").hidden = true; return; }
   for (const m of marks) if (m.km.includes("–")) { const e = m.km.split("–")[1].match(/(\d+)K\+(\d+)/); m.kEnd = +e[1] + e[2] / 1000; }
   const bike = meta.vehicles.find(x => x[0] === "機車")[1];
-  $("#lead").textContent = `蘇澳到崇德，${meta.first.slice(0, 4)} 年到 ${meta.a2_until.slice(0, 4)} 年 ${+meta.a2_until.slice(5, 7)} 月初的傷亡事故，不是即時路況。${Math.round(bike / meta.total * 100)}% 的事故，警方列的第一當事人是機車騎士。`;
+  $("#lead").textContent = `蘇澳到崇德，${meta.first.slice(0, 4)} 年到 ${meta.a2_until.slice(0, 4)} 年 ${+meta.a2_until.slice(5, 7)} 月初的傷亡事故，不是即時路況。至少 ${Math.floor(bike / meta.total * 100)}% 的事故有機車牽涉在內。`;
   $("#stats").append(...[["傷亡事故", meta.total], ["死亡", meta.deaths], ["受傷", meta.injuries]].map(([t, n]) => el("div", {}, el("dt", {}, t), el("dd", {}, String(n)))));
-  $("#legend").innerHTML = '<p>每公里事故件數</p><ul><li><i class="l1"></i>1–2</li><li><i class="l2"></i>3–5</li><li><i class="l3"></i>6–9</li><li><i class="l4"></i>10 以上</li></ul><p class="key"><i class="dot"></i>其他標記，放大會顯示圖示</p>';
+  $("#legend").innerHTML = '<p>五年來每公里的傷亡事故</p><ul><li><i class="l1"></i>1–2</li><li><i class="l2"></i>3–5</li><li><i class="l3"></i>6–9</li><li><i class="l4"></i>10 以上</li></ul><p class="key"><i class="dot"></i>其他標記，放大會顯示圖示</p>';
   initMap(); chips(); view();
   $("#q").addEventListener("input", e => { S.q = e.target.value; view(); });
   const tabs = [...document.querySelectorAll("[role=tab]")], go = b => { S.tab = b.id.slice(4); if (S.q) { S.q = ""; $("#q").value = ""; } view(); };
