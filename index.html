@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://wmts.nlsc.gov.tw; connect-src 'self' https://docs.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>蘇花公路高風險路段地圖</title>
+<meta name="description" content="用警政署事故資料，看懂蘇花公路從蘇澳到崇德，哪一公里最常出事、為什麼。">
+<meta property="og:title" content="蘇花公路高風險路段地圖">
+<meta property="og:description" content="蘇澳到崇德，哪一公里最常出事、為什麼。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#panel">跳到路段清單</a>
+<main class="layout">
+  <section class="stage" aria-label="地圖">
+    <div id="map"></div>
+    <div class="chips" id="chips" role="group" aria-label="要顯示的圖層"></div>
+    <div class="legend" id="legend" aria-label="圖例"></div>
+    <div class="maptools">
+      <button type="button" id="fit">看全線</button>
+      <button type="button" id="base">衛星圖</button>
+    </div>
+    <div class="pick" id="pick" hidden></div>
+  </section>
+
+  <section class="panel" id="panel" tabindex="-1" aria-label="路段與標記">
+    <header>
+      <h1>蘇花公路高風險路段地圖</h1>
+      <p class="lead" id="lead">正在讀取資料。</p>
+    </header>
+
+    <div id="home">
+      <dl class="stats" id="stats"></dl>
+      <label class="search"><span class="sr">搜尋路段、地點或里程</span>
+        <input id="q" type="search" placeholder="搜尋地點或里程，例如 117K" autocomplete="off"></label>
+      <nav class="tabs" role="tablist" aria-label="內容">
+        <button role="tab" id="tab-risk" aria-controls="view" aria-selected="true">危險路段</button>
+        <button role="tab" id="tab-marks" aria-controls="view" aria-selected="false" tabindex="-1">標記</button>
+        <button role="tab" id="tab-edit" aria-controls="view" aria-selected="false" tabindex="-1">一起編輯</button>
+        <button role="tab" id="tab-about" aria-controls="view" aria-selected="false" tabindex="-1">資料說明</button>
+      </nav>
+      <div id="view" role="tabpanel" tabindex="0" aria-labelledby="tab-risk"></div>
+    </div>
+    <article id="detail" hidden></article>
+
+    <footer>
+      <p>這裡是過去的紀錄，不是即時路況，也不是導航。出發前請看 <a href="https://168.thb.gov.tw" target="_blank" rel="noopener">公路局即時路況</a>，路況專線 <a href="tel:039962683">03-9962683</a>。</p>
+    </footer>
+  </section>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+<noscript>這張地圖需要開啟 JavaScript 才能顯示。</noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
