@@ -60,7 +60,7 @@ function initMap() {
     layers.risk.addLayer(line).addLayer(hit); segLine.set(s.id, line);
   }
   for (const [r, list] of Object.entries({ "台9線": [105, 110, 115, 120, 130, 140, 150, 160, 165], "台9丁線": [5, 10, 40, 50, 60] })) for (const k of list) {
-    const p = kmPoint(r, k); if (p) L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "km", html: `${k}K`, iconSize: null, iconAnchor: r === "台9線" ? [44, 8] : [-14, 8] }) }).addTo(casing);
+    const p = kmPoint(r, k); if (p) L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "km", html: r === "台9線" ? `${k}K` : `台9丁 ${k}K`, iconSize: null, iconAnchor: r === "台9線" ? [44, 8] : [-14, 8] }) }).addTo(casing);
   }
   drawPins(); for (const t of S.on) layers[t].addTo(map);
   const size = () => $("#map").classList.toggle("far", map.getZoom() < 11.5); map.on("zoomend", size);
@@ -70,7 +70,7 @@ function initMap() {
   $("#base").onclick = e => { const on = map.hasLayer(gray); (on ? photo : gray).addTo(map); map.removeLayer(on ? gray : photo); e.currentTarget.textContent = on ? "一般地圖" : "衛星圖"; };
 }
 function kmPoint(road, k) { const s = segs.find(x => x.road === road && x.km === k); return s ? s.path[0] : null; }
-function fit(anim) { map.fitBounds(L.latLngBounds(Object.values(roads).flat()), { paddingTopLeft: [24, phone.matches ? 60 : 72], paddingBottomRight: [24, 40], animate: anim && !calm.matches }); }
+function fit(anim) { map.fitBounds(L.latLngBounds(Object.values(roads).flat()), { paddingTopLeft: [24, phone.matches ? 60 : 72], paddingBottomRight: [24, phone.matches ? 122 : 40], animate: anim && !calm.matches }); }
 function drawPins() {
   for (const t in TYPES) if (t !== "risk") layers[t].clearLayers();
   pins.clear();
@@ -129,7 +129,7 @@ function view() {
   }
   if (S.tab === "risk") {
     const list = S.all ? segs : segs.slice(0, 10);
-    put(v, el("p", { className: "note" }, "每 1 公里算一段，依傷亡事故件數排序。件數多也可能是車多，不代表開過去一定危險。"), el("ol", {}, ...list.map(s => segRow(s, max))),
+    put(v, el("p", { className: "note" }, "每 1 公里算一段，依傷亡事故件數排序。件數多也可能是車多，不代表開過去一定危險。點一段看原因和時段。"), el("ol", {}, ...list.map(s => segRow(s, max))),
       el("button", { className: "more", type: "button", on: { click: () => { S.all = !S.all; view(); } } }, S.all ? "只看前 10 段" : `看全部 ${segs.length} 段`));
   } else if (S.tab === "marks") {
     put(v, ...["mine", "hazard", "work", "camera", "event", "facility", "tunnel", "sight"].flatMap(t => {
@@ -158,13 +158,15 @@ function segDetail(s) {
   const ys = Object.keys(meta.by_year), top = Math.max(...ys.map(y => s.years[y] || 0));
   const near = allMarks().filter(m => m.road === s.road && m.k != null && m.k < s.km + 1 && (m.kEnd ?? m.k) >= s.km && m.type !== "sight");
   const known = s.causes.filter(c => !/尚未發現|不明原因/.test(c[0]));
+  const rest = s.n - known.reduce((a, c) => a + c[1], 0);
   return [el("h2", {}, segName(s)),
     el("p", { className: "desc" }, `${place(s.road, s.km)}。五年來有 ${s.n} 件傷亡事故，${s.deaths ? `${s.deaths} 人死亡、` : ""}${s.injuries} 人受傷，件數排第 ${s.rank}。`),
     el("h3", {}, "每年件數"),
     el("ul", { className: "years" }, ...ys.map(y => el("li", {}, el("b", {}, String(s.years[y] || 0)), el("span", { css: { height: (s.years[y] || 0) / top * 64 + "px" } }), y))),
     el("p", { className: "note" }, `${meta.last.slice(0, 4)} 年還沒滿一年。`),
-    ...(known.length ? [el("h3", {}, "警方記錄的主要原因"), list(known.map(c => [c[0], c[1] + " 件"]))] : []),
-    el("h3", {}, "事故怎麼發生"), list([...s.types.filter(t => t[0] !== "其他").map(t => [t[0], t[1] + " 件"]), ["下雨或路面濕", s.wet + " 件"], ["晚上 6 點到清晨 6 點", s.dark + " 件"]]),
+    ...(known.length ? [el("h3", {}, "警方記錄的主要原因"), list([...known.map(c => [c[0], c[1] + " 件"]), ...(rest ? [["其他或原因不明", rest + " 件"]] : [])])] : []),
+    el("h3", {}, "最常見的事故型態"), list(s.types.filter(t => t[0] !== "其他").map(t => [t[0], t[1] + " 件"])),
+    el("h3", {}, "當時的情況"), list([["下雨或路面濕", s.wet + " 件"], ["晚上 6 點到清晨 6 點", s.dark + " 件"]]),
     ...(near.length ? [el("h3", {}, "這一段還有"), el("ul", {}, ...near.map(markRow))] : []),
     el("p", { className: "meta" }, `資料來源：警政署 A1、A2 交通事故資料，${meta.first} 到 ${meta.a2_until}。${s.conflict ? `其中 ${s.conflict} 件的座標和里程對不上，以警方記錄的里程為準。` : ""}`)];
 }
@@ -181,14 +183,14 @@ const cfg = window.SUHUA_CONFIG || {}, sheetOk = /^[\w-]{20,}$/.test(cfg.sheetId
 const HEAD = ["類型", "名稱", "緯度", "經度", "說明", "來源", "日期"];
 function editView(v) {
   put(v, el("h2", {}, "把你知道的危險路段加上地圖"),
-    el("p", { className: "desc" }, "標記放在一份共用的 Google 試算表。有編輯權的人改表格，地圖大約一分鐘後就會更新。"),
-    el("ol", { className: "steps" }, el("li", {}, "在地圖上選位置，複製那一列資料。"), el("li", {}, "貼到試算表最下面的空白列。"), el("li", {}, "補上名稱、說明和來源。")),
+    el("p", { className: "desc" }, sheetOk ? "標記放在一份共用的 Google 試算表。有編輯權的人改表格，地圖大約一分鐘後就會更新。" : "共用的 Google 試算表還沒有開放。現在可以先下載範本，把想加的地點記下來。"),
+    el("ol", { className: "steps" }, el("li", {}, "在地圖上選位置，複製那一列資料。"), el("li", {}, sheetOk ? "貼到試算表最下面的空白列。" : "貼到範本最下面的空白列。"), el("li", {}, "補上名稱、說明和來源。")),
     el("button", { className: "primary", type: "button", on: { click: startPick } }, "在地圖上選位置"),
     sheetOk ? el("a", { className: "second primary-link", href: `https://docs.google.com/spreadsheets/d/${cfg.sheetId}/edit`, target: "_blank", rel: "noopener" }, "打開試算表") : el("a", { className: "second", href: "data/shared-map-template.csv", download: "蘇花地圖共編表格.csv" }, "下載表格範本"),
     el("h3", {}, S.mine.length ? `大家加的 ${S.mine.length}` : "大家加的"),
-    S.mine.length ? el("ul", {}, ...S.mine.map(markRow)) : el("p", { className: "note" }, sheetOk ? "表格裡還沒有標記。" : "共用表格還沒有開放，開放後標記會出現在這裡。"),
+    S.mine.length ? el("ul", {}, ...S.mine.map(markRow)) : el("p", { className: "note" }, sheetOk ? "表格裡還沒有標記。" : "還沒有標記。"),
     S.badRows ? el("p", { className: "note" }, `有 ${S.badRows} 列缺名稱或座標不在蘇花範圍，沒有放上地圖。`) : null,
-    el("p", { className: "note" }, "表格是公開的，請不要填姓名、電話或車牌。"));
+    sheetOk ? el("p", { className: "note" }, "表格是公開的，請不要填姓名、電話或車牌。") : null);
   v.querySelectorAll("a.second").forEach(a => { a.style.display = "inline-block"; a.style.textDecoration = "none"; });
 }
 function startPick() {
@@ -245,7 +247,7 @@ function aboutView(v) {
   put(v, el("div", { className: "text" }, el("h2", {}, "數字怎麼來的"),
     el("p", {}, `警政署公開的 A1（24 小時內有人死亡）和 A2（有人受傷，或超過 24 小時才死亡）事故，從 ${meta.first} 到 ${meta.a2_until}。A2 是每月公布，最近幾週的件數可能還會增加。`),
     el("p", {}, "一件事故不管有幾輛車都只算一次。先看警方記錄的里程，沒有里程才用座標。"),
-    el("p", {}, `有 ${meta.conflict} 件的座標和里程差超過 1 公里，這裡以里程為準，因為隧道裡的定位常常不準。另有 ${meta.skipped["沒有里程，座標離道路超過 60 公尺"] || 0} 件找不到確切位置，沒有算進來。`),
+    el("p", {}, `有 ${meta.conflict} 件的座標和里程差超過 1 公里，這裡以里程為準。隧道裡的定位常常不準，也有幾十件被填成同一個座標。另有 ${meta.skipped["沒有里程，座標離道路超過 60 公尺"] || 0} 件找不到確切位置，沒有算進來。`),
     el("p", {}, "沒有每段的車流量，所以不能換算成「每輛車的風險」。只有財物損失的事故（A3）也不在內。"),
     el("h3", {}, "資料來源"),
     el("ul", {}, el("li", {}, "A1 事故 ", D(12818), "，A2 事故 ", D(13139)), el("li", {}, "歷年事故 ", D(161199), "、", D(167905), "、", D(172969), "、", D(177136)), el("li", {}, "測速點 ", D(7320), "，2026-12-31 下載"), el("li", {}, "落石和施工：公路局公告與新聞，每個標記都附連結"), el("li", {}, "道路線形 © OpenStreetMap 貢獻者，ODbL 授權"), el("li", {}, "底圖：內政部國土測繪中心")),
@@ -259,9 +261,9 @@ async function start() {
   catch { $("#lead").textContent = "資料讀取失敗，請重新整理。"; $("#home").hidden = true; return; }
   for (const m of marks) if (m.km.includes("–")) { const e = m.km.split("–")[1].match(/(\d+)K\+(\d+)/); m.kEnd = +e[1] + e[2] / 1000; }
   const bike = meta.vehicles.find(x => x[0] === "機車")[1];
-  $("#lead").textContent = `蘇澳到崇德，${meta.first.slice(0, 4)} 年到 ${meta.last.slice(0, 4)} 年 ${+meta.last.slice(5, 7)} 月的傷亡事故。超過一半（${Math.round(bike / meta.total * 100)}%）的主要當事人騎機車。`;
+  $("#lead").textContent = `蘇澳到崇德，${meta.first.slice(0, 4)} 年到 ${meta.a2_until.slice(0, 4)} 年 ${+meta.a2_until.slice(5, 7)} 月初的傷亡事故，不是即時路況。${Math.round(bike / meta.total * 100)}% 的事故，警方列的第一當事人是機車騎士。`;
   $("#stats").append(...[["傷亡事故", meta.total], ["死亡", meta.deaths], ["受傷", meta.injuries]].map(([t, n]) => el("div", {}, el("dt", {}, t), el("dd", {}, String(n)))));
-  $("#legend").innerHTML = '<p>每公里事故件數</p><ul><li><i class="l1"></i>1–2</li><li><i class="l2"></i>3–5</li><li><i class="l3"></i>6–9</li><li><i class="l4"></i>10 以上</li></ul>';
+  $("#legend").innerHTML = '<p>每公里事故件數</p><ul><li><i class="l1"></i>1–2</li><li><i class="l2"></i>3–5</li><li><i class="l3"></i>6–9</li><li><i class="l4"></i>10 以上</li></ul><p class="key"><i class="dot"></i>其他標記，放大會顯示圖示</p>';
   initMap(); chips(); view();
   $("#q").addEventListener("input", e => { S.q = e.target.value; view(); });
   const tabs = [...document.querySelectorAll("[role=tab]")], go = b => { S.tab = b.id.slice(4); if (S.q) { S.q = ""; $("#q").value = ""; } view(); };

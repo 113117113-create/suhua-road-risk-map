@@ -89,7 +89,8 @@ def read_one(job):
         place = r["發生地點"].replace("臺", "台").replace(" ", "")
         near = 24.1 < y < 24.65 and 121.55 < x < 121.95
         named = re.search(r"(蘇澳鎮|南澳鄉|秀林鄉|新城鄉).*(台9(線|丁)|蘇花)", place)
-        if named and (near or not y):
+        # 警方有些事故的座標填成範圍外的同一個點，文字里程才是對的，所以有里程就留下
+        if named and (near or not y or text_km(place) is not None):
             m = re.search(r"死亡(\d+);受傷(\d+)", r["死亡受傷人數"])
             out.append(dict(place=place, lat=y, lng=x, date=r["發生日期"], time=r["發生時間"].zfill(6)[:4], cls=r["事故類別名稱"],
                             deaths=int(m[1]), injuries=int(m[2]), cause=r["肇因研判子類別名稱-主要"], type=r["事故類型及型態子類別名稱"],

@@ -68,6 +68,7 @@ footer{margin-top:auto;padding-top:32px;font-size:14px;color:var(--mute)}
 .legend ul{display:flex;gap:12px;margin-top:6px}
 .legend i{display:block;width:40px;margin-bottom:4px;border-radius:4px}
 .legend p{color:var(--mute)}
+.legend .key{margin-top:8px;display:flex;align-items:center;gap:6px}.legend .key i{width:10px;height:10px;margin:0;border:1.5px solid #1d1d1f;border-radius:50%;background:#fff}
 .l1{background:var(--r1);height:4px}.l2{background:var(--r2);height:6px}.l3{background:var(--r3);height:8px}.l4{background:var(--r4);height:10px}
 .legend li{display:flex;flex-direction:column;justify-content:flex-end}
 .pick{position:absolute;z-index:950;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:11px;padding:12px 18px;max-width:min(92%,440px);font-size:15px}
@@ -96,7 +97,7 @@ footer{margin-top:auto;padding-top:32px;font-size:14px;color:var(--mute)}
  .chips button{flex:none;min-height:44px}
  .maptools{bottom:26px;right:12px}.maptools button{min-height:44px}
  .legend{left:12px;bottom:26px;padding:8px 10px;font-size:12px}
- .legend ul{gap:8px}.legend i{width:26px}.legend p{display:none}
+ .legend ul{gap:8px}.legend i{width:26px}.legend .key{margin-top:4px}
  .leaflet-control-zoom{display:none}
  .far .pin{width:8px;height:8px;margin:10px}
  .stats{gap:24px;margin:20px 0}.stats dd{font-size:28px}
