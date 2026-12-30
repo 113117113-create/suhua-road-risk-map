@@ -20,12 +20,16 @@ const ICON = {
   work: '<path d="M7.5 3h5L16 17H4zM3 17h14M6.3 8.5h7.4M5.2 13h9.6"/>',
   tunnel: '<path d="M3 17V10a7 7 0 0114 0v7M7 17v-6a3 3 0 016 0v6"/>',
   facility: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6v5M10 13.6v.1"/>',
+  service: '<rect x="3.500" y="3" width="8" height="14" rx="1"/><path d="M3 17h9M6 6.500h3M11.500 9h2v5a1.500 1.500 0 003 0V7.500L14 5"/>',
+  med: '<path d="M7.500 3h5v4.500H17v5h-4.500V17h-5v-4.500H3v-5h4.500z"/>',
+  help: '<path d="M10 2.500l6.500 2.300v4.700c0 4-2.700 6.700-6.500 8-3.800-1.300-6.500-4-6.500-8V4.800z"/>',
+  wc: '<circle cx="6" cy="4" r="1.500"/><circle cx="14" cy="4" r="1.500"/><path d="M6 7.500v9M4 8v4M8 8v4M14 7.500L11.500 13h5zM14 13v3.500M10 3v14"/>',
   sight: '<path d="M2 16l5-8 4 5 2-3 5 6z"/><circle cx="14.5" cy="5" r="1.7"/>',
   event: '<path d="M10 2l2 5 5-1-3 4 3 4-5-1-2 5-2-5-5 1 3-4-3-4 5 1z"/>',
   mine: '<path d="M10 18s6-5.500 6-10A6 6 0 004 8c0 4.500 6 10 6 10z"/><circle cx="10" cy="8" r="2"/>'
 };
 const svg = t => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
-const TYPES = { risk: "事故路段", hazard: "落石坍方", work: "施工", camera: "測速", event: "重大事故", tunnel: "隧道", facility: "道路提醒", sight: "景點", mine: "大家加的" };
+const TYPES = { risk: "事故路段", hazard: "落石坍方", work: "施工", camera: "測速", event: "重大事故", tunnel: "隧道", facility: "道路提醒", service: "沿線設施", sight: "景點", mine: "大家加的" };
 const LEVELS = [[1, 2, "#eda58c", 4], [3, 5, "#dc6a45", 6], [6, 9, "#b5391a", 8], [10, 999, "#6f1a08", 10]];
 const level = n => LEVELS.findIndex(l => n >= l[0] && n <= l[1]);
 const PLACE = { "台9線": [[107, "蘇澳"], [112, "東澳隧道"], [117, "東澳到新澳隧道"], [121, "新澳隧道"], [128, "南澳"], [136, "觀音隧道"], [142, "谷風隧道"], [149, "和平"], [154, "中仁隧道"], [155, "和仁"], [158, "仁水隧道"], [161, "大清水"], [163, "匯德"], [999, "崇德"]],
@@ -34,7 +38,7 @@ const place = (road, km) => PLACE[road].find(p => km < p[0])[1];
 const segName = s => `${s.road} ${s.km}K–${s.km + 1}K`;
 const phone = matchMedia("(max-width:820px)"), calm = matchMedia("(prefers-reduced-motion:reduce)");
 const today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);      // 台灣日期
-const S = { on: new Set(["risk", "hazard", "work", "camera", "mine"]), tab: "risk", q: "", all: false, sel: null, mine: [], pick: false, from: null };
+const S = { on: new Set(["risk", "hazard", "work", "event", "mine"]), tab: "risk", q: "", all: false, sel: null, mine: [], pick: false, from: null, groups: new Set(["mine", "work", "event"]) };
 let segs, marks, meta, roads, map, sel;
 const layers = {}, segLine = new Map(), pins = new Map();
 
@@ -63,7 +67,7 @@ function initMap() {
     const p = kmPoint(r, k); if (p) L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "km", html: `${r.slice(0, -1)} ${k}K`, iconSize: null, iconAnchor: r === "台9線" ? [72, 8] : [-14, 8] }) }).addTo(casing);
   }
   drawPins(); for (const t of S.on) layers[t].addTo(map);
-  const size = () => $("#map").classList.toggle("far", map.getZoom() < 11.5); map.on("zoomend", size);
+  const size = () => $("#map").classList.toggle("far", map.getZoom() < 12.5); map.on("zoomend", size);
   fit(false); size();
   map.on("click", e => { if (S.pick) picked(e.latlng); });
   $("#fit").onclick = () => fit(true);
@@ -75,7 +79,7 @@ function drawPins() {
   for (const t in TYPES) if (t !== "risk") layers[t].clearLayers();
   pins.clear();
   for (const m of allMarks()) {
-    const c = L.marker([m.lat, m.lng], { title: `${TYPES[m.type]}：${m.name}`, alt: `${TYPES[m.type]}：${m.name}`, riseOnHover: true, icon: L.divIcon({ className: "", iconSize: [28, 28], html: `<span class="pin${m.type === "mine" ? " mine" : ""}">${svg(m.type)}</span>` }) });
+    const c = L.marker([m.lat, m.lng], { title: `${TYPES[m.type]}：${m.name}`, alt: `${TYPES[m.type]}：${m.name}`, riseOnHover: true, icon: L.divIcon({ className: "", iconSize: [28, 28], html: `<span class="pin${m.type === "mine" ? " mine" : ""}">${svg(m.icon || m.type)}</span>` }) });
     c.on("click", e => S.pick ? picked(e.latlng) : open(m.id)); layers[m.type].addLayer(c); pins.set(m.id, c);
   }
 }
@@ -89,7 +93,7 @@ function focusOn(item, isSeg) {
   if (path) sel = L.layerGroup([L.polyline(path, { color: "#fff", weight: 20, interactive: false }), L.polyline(path, { color: "#0066cc", weight: 14, interactive: false })]).addTo(map);
   if (isSeg) segLine.get(item.id).bringToFront(); else pins.get(item.id)?.getElement()?.firstChild.classList.add("on");
   const o = { animate: !calm.matches, duration: .5 };
-  path ? map.fitBounds(L.latLngBounds(path), { maxZoom: 14, padding: [60, 90], ...o }) : map.setView([item.lat, item.lng], Math.max(map.getZoom(), 14), o);
+  path ? map.fitBounds(L.latLngBounds(path), { maxZoom: 14, padding: [60, 90], ...o }) : map.setView([item.lat, item.lng], Math.max(map.getZoom(), 15), o);
 }
 function chips() {
   $("#chips").replaceChildren(...Object.keys(TYPES).filter(t => t !== "mine" || S.mine.length).map(t => {
@@ -106,8 +110,9 @@ function segRow(s, max) {
     el("span", { className: "bar", css: { width: s.n / max * 100 + "%", background: LEVELS[level(s.n)][2] } })));
 }
 function markRow(m) {
-  const sub = [m.road, m.km].filter(Boolean).join(" ") + (m.type === "work" ? `，${workState(m)}` : "");
-  return el("li", {}, el("button", { className: "row", type: "button", id: "r-" + m.id, on: { click: () => open(m.id) } }, el("b", {}, m.name), el("small", {}, sub || m.desc)));
+  const sub = m.type === "sight" ? m.desc.split("。")[0] + "。" : [m.type === "event" ? m.date.replace(/-/g, "/") : "", [m.road, m.km].filter(Boolean).join(" "), m.type === "work" ? workState(m) : ""].filter(Boolean).join("，");
+  return el("li", {}, el("button", { className: "row" + (m.photo ? " has-photo" : ""), type: "button", id: "r-" + m.id, on: { click: () => open(m.id) } }, el("b", {}, m.name), el("small", {}, sub || m.desc),
+    m.photo ? el("img", { src: `photos/small/${m.photo.file}`, alt: "", loading: "lazy", width: 72, height: 54 }) : null));
 }
 function find(q) {
   const t = q.trim().replace(/臺/g, "台").toLowerCase(), k = t.match(/^(台9丁?線?)?\s*(\d{1,3}(?:\.\d+)?)\s*k?(?:\+\d*)?$/);
@@ -132,8 +137,11 @@ function view() {
     put(v, el("p", { className: "note" }, "每 1 公里算一段，依傷亡事故件數排序。件數多也可能是車多，不代表開過去一定危險。點一段看原因和時段。"), el("ol", {}, ...list.map(s => segRow(s, max))),
       el("button", { className: "more", type: "button", on: { click: () => { S.all = !S.all; view(); } } }, S.all ? "只看前 10 段" : `看全部 ${segs.length} 段`));
   } else if (S.tab === "marks") {
-    put(v, ...["mine", "hazard", "work", "camera", "event", "facility", "tunnel", "sight"].flatMap(t => {
-      const l = allMarks().filter(m => m.type === t).sort((a, b) => a.road.localeCompare(b.road) || (a.k ?? 999) - (b.k ?? 999)); return l.length ? [el("h2", { className: "group" }, `${TYPES[t]} ${l.length}`), el("ul", {}, ...l.map(markRow))] : []; }));
+    const order = { event: (a, b) => b.date.localeCompare(a.date), sight: (a, b) => b.lat - a.lat, service: (a, b) => b.lat - a.lat };
+    put(v, el("p", { className: "note" }, "點類別展開。同一類從蘇澳往花蓮排，重大事故從最近的開始。"), ...["mine", "event", "hazard", "work", "camera", "facility", "tunnel", "service", "sight"].map(t => {
+      const l = allMarks().filter(m => m.type === t).sort(order[t] || ((a, b) => a.road.localeCompare(b.road) || (a.k ?? 999) - (b.k ?? 999))); if (!l.length) return null;
+      const head = el("summary", {}, el("span", {}, TYPES[t]), el("span", { className: "count" }, String(l.length))), d = el("details", { className: "fold", open: S.groups.has(t) }, head, el("ul", {}, ...l.map(markRow)));
+      d.addEventListener("toggle", () => d.open ? S.groups.add(t) : S.groups.delete(t)); return d; }));
   } else if (S.tab === "edit") editView(v); else aboutView(v);
 }
 
@@ -172,10 +180,13 @@ function segDetail(s) {
 }
 function markDetail(m) {
   const sub = [TYPES[m.type], m.road, m.km].filter(Boolean).join("，");
-  return [el("h2", {}, m.name), el("p", { className: "note" }, sub), el("p", { className: "desc" }, m.desc),
+  const p = m.photo;
+  return [el("h2", {}, m.name), el("p", { className: "note" }, sub),
+    p ? el("figure", { className: "photo" }, el("img", { src: `photos/${p.file}`, alt: `${m.name}的照片`, width: p.w, height: p.h }), el("figcaption", {}, "攝影：", ext(p.page, p.author), "，", ext(p.licurl, p.license), "，已縮小")) : null,
+    el("p", { className: "desc" }, m.desc),
     m.type === "work" ? list([["公告期間", `${m.start} 到 ${m.end}`], ["今天", workState(m)]]) : null,
     el("p", { className: "meta" }, "資料來源：", m.url ? ext(m.url, m.source) : (m.source || "沒有填寫"), m.date ? `，${m.date}` : ""),
-    m.type === "mine" ? el("p", { className: "meta" }, "這是大家加的標記，沒有經過官方確認。") : el("p", { className: "meta" }, m.position === "推估" ? "位置是依里程或地標推估的，可能差幾百公尺。" : "位置是官方公布的座標。")];
+    m.type === "mine" ? el("p", { className: "meta" }, "這是大家加的標記，沒有經過官方確認。") : el("p", { className: "meta" }, m.where ? m.where : m.position === "推估" ? "位置是依里程或地標推估的，可能差幾百公尺。" : "位置是官方公布的座標。")];
 }
 
 // ---------- 一起編輯 ----------
@@ -250,8 +261,10 @@ function aboutView(v) {
     el("p", {}, `有 ${meta.conflict} 件的座標和里程差超過 1 公里，這裡以里程為準。隧道裡的定位常常不準，也有幾十件被填成同一個座標。另有 ${meta.skipped["沒有里程，座標離道路超過 60 公尺"] || 0} 件找不到確切位置，沒有算進來。`),
     el("p", {}, "沒有每段的車流量，所以不能換算成「每輛車的風險」。只有財物損失的事故（A3）也不在內。"),
     el("h3", {}, "資料來源"),
-    el("ul", {}, el("li", {}, "A1 事故 ", D(12818), "，A2 事故 ", D(13139)), el("li", {}, "歷年事故 ", D(161199), "、", D(167905), "、", D(172969), "、", D(177136)), el("li", {}, "測速點 ", D(7320), "，2026-12-31 下載"), el("li", {}, "落石和施工：公路局公告與新聞，每個標記都附連結"), el("li", {}, "道路線形 © OpenStreetMap 貢獻者，ODbL 授權"), el("li", {}, "底圖：內政部國土測繪中心")),
+    el("ul", {}, el("li", {}, "A1 事故 ", D(12818), "，A2 事故 ", D(13139)), el("li", {}, "歷年事故 ", D(161199), "、", D(167905), "、", D(172969), "、", D(177136)), el("li", {}, "測速點 ", D(7320), "，2026-12-31 下載"), el("li", {}, "落石、施工、重大事故：公路局公告、新聞和警政署資料，每個標記都附連結"), el("li", {}, "景點：交通部觀光署 ", D(7777), "，介紹經過改寫"), el("li", {}, "隧道洞口和沿線設施：© OpenStreetMap 貢獻者"), el("li", {}, "網友提醒：騎士遊記和環島攻略，是個人經驗，不是官方規定"), el("li", {}, "道路線形 © OpenStreetMap 貢獻者，ODbL 授權"), el("li", {}, "底圖：內政部國土測繪中心")),
     el("p", { className: "note" }, "政府資料依「政府資料開放授權條款第 1 版」使用。"),
+    el("h3", {}, "照片授權"), el("p", {}, "景點照片來自維基共享資源，作者都以下列授權開放使用。照片只有縮小，清單裡的小圖另外裁成同樣比例；採 CC BY-SA 授權的照片，縮小後的版本也用同一個授權分享。"),
+    el("ul", { className: "credits" }, ...marks.filter(m => m.photo).sort((a, b) => b.lat - a.lat).map(m => el("li", {}, m.name + "：", ext(m.photo.page, m.photo.author), "，", ext(m.photo.licurl, m.photo.license)))),
     el("h3", {}, "全部路段的數字"), el("p", {}, el("a", { href: "data/segments.csv", download: "" }, "下載表格（CSV）"))));
 }
 

@@ -1,5 +1,7 @@
 """整理標記：測速點用警政署目前公布的版本；其他沿用原作業，逐筆核對後留下、更正、合併或不放。"""
-import csv, re
+import csv, json, re
+from pathlib import Path
+from places import *
 SNAP = "2026-12-31"
 SPEED_URL = "https://data.gov.tw/dataset/7320"
 PLAN = "https://www.thb.gov.tw/News_Content_table.aspx?n=12181&s=283702"
@@ -82,23 +84,36 @@ def build(raw, AX, orig):
                  "hazard-huide-chongde-between": "保留為 hz-162，依公路局公告改寫", "hazard-eastao-116-2025-06": "保留為 hz-116", "hazard-eastao-117-cluster": "保留為 hz-117",
                  "hazard-9d-38k": "保留為 hz-9d38，改用里程定位", "hazard-xiaoqingshui-bridge-160k": "保留為 hz-160"}.items(): note(i, r)
 
-    # ---------- 重大事故 ----------
+    # ---------- 重大事故：警政署資料中有人死亡或 5 人以上受傷的，加上有新聞可查的 ----------
+    A = json.loads((Path(__file__).resolve().parent.parent / "data" / "accidents.json").read_text("utf-8"))["accidents"]
+    for x in sorted(A, key=lambda x: x["date"]):
+        if not x["deaths"] and x["injuries"] < 5: continue
+        src, url, more = NEWS.get(x["date"], ("警政署交通事故資料", "https://data.gov.tw/dataset/12818" if x["deaths"] else "https://data.gov.tw/dataset/13139", ""))
+        hurt = "、".join([f"{x['deaths']} 人死亡"] * bool(x["deaths"]) + [f"{x['injuries']} 人受傷"] * bool(x["injuries"]))
+        kind = "" if x["type"] == "其他" else re.sub(r"\(.*?\)|路上", "", x["type"])
+        cause = "" if re.search("尚未發現|不明原因|無法釐清", x["cause"]) else f"警方記錄的主要原因是「{x['cause']}」。"
+        veh = re.sub(r"\(.*?\)", "", x["vehicle"])
+        add("ev-" + x["date"], "event", x["road"], x["km"], f"{veh}{kind or '事故'}，{hurt}", f"{x['date'][:4]} 年 {int(x['date'][5:7])} 月 {int(x['date'][8:])} 日 {x['time']}，{hurt}。{more}{cause}", src, url, x["date"])
     add("ev-2014", "event", "台9線", None, "新澳隧道逆向對撞", "2014 年 8 月 14 日，小客車逆向撞上砂石車，1 人死亡、1 人重傷。報導沒有寫明里程，圖釘放在隧道北口附近。", "民視新聞（Yahoo 轉載）", O["accident-xinao-2014-wrong-way"]["source_url"], "2014-08-14", at=(24.4909, 121.8313))
-    add("ev-2023", "event", "台9線", 117.96, "新澳隧道砂石車追撞", "2023 年 10 月 24 日，砂石車追撞停等的車流，1 人死亡、多人受傷。", "中央社", "https://www.cna.com.tw/news/asoc/202310240350.aspx", "2023-10-24")
-    for i, r in {"accident-xinao-2014-wrong-way": "保留為 ev-2014", "accident-xinao-2023-dumptruck": "保留為 ev-2023",
+    for e in EVENTS: add(e["id"], "event", e["road"], e.get("k"), e["name"], e["desc"], e["source"], e["url"], e["date"], at=e.get("at"))
+    for i, r in {"accident-xinao-2014-wrong-way": "保留為 ev-2014", "accident-xinao-2023-dumptruck": "保留為 ev-2023-10-24，傷亡人數改用警政署資料",
                  "legacy-accident-suao-eastao": "不放：沒有件數也沒有來源網址，改用警政署事故資料", "legacy-accident-guanyin-old-road": "不放：里程是舊制，沒有來源網址，改用警政署事故資料"}.items(): note(i, r)
 
-    # ---------- 隧道、設施 ----------
+    # ---------- 隧道：每一座都有北洞口和南洞口 ----------
+    for name, slug, road, n, s, length in TUNNELS:
+        closed = road is None; road = road or "台9丁線"
+        long = f"{length / 1000:.1f} 公里" if length >= 1000 else f"{round(length, -1)} 公尺"
+        for end, c, way in (("n", n, "北洞口"), ("s", s, "南洞口")):
+            tip = "這段舊路已經廢止，禁止進入。" if closed else TUNNEL_TIP.get(slug, "進隧道前開頭燈、保持車距。")
+            add(f"tunnel-{slug}-{end}", "tunnel", road, None if closed else round(AX[road].locate(*c)[1], 3), f"{name} {way}" + ("（已廢止）" if closed else ""),
+                f"往{'蘇澳' if end == 'n' else '花蓮'}那一側的洞口。隧道長約 {long}。{tip}", OSM, OSM_URL, "2026-12-31", at=c, where="洞口位置取自 OpenStreetMap 的隧道兩端，雙孔隧道標在兩孔中間。")
+    # ---------- 設施、道路提醒 ----------
+    for i, road, la, ln, n, d in SERVICES:
+        add(i, "service", road, None, n, d, OSM, OSM_URL, "2026-12-31", at=(la, ln), where="位置取自 OpenStreetMap，營業和開放時間請以現場為準。", **({} if i.startswith("fuel") else {"icon": {"med": "med", "wc": "wc"}.get(i.split("-")[0], "help")}))
+    for t in TIPS: add(t["id"], "facility", t["road"], t.get("k"), t["name"], t["desc"], t["source"], t["url"], t["date"], at=t.get("at"))
     for o in orig:
         i = o["id"]
-        if o["type"] == "tunnel":
-            nm = o["name"].replace("－", " "); nm = re.sub(r"（里程推估）|／下清水橋|－?台9丁線", "", nm)
-            est = i in ("tunnel-zhongren-s",) or "GeoJSON" in (o.get("position_basis") or "")
-            m = re.match(r"(\d+)K\+(\d+)", o["km"]); k = int(m[1]) + int(m[2]) / 1000 if m else None
-            if i == "tunnel-heren": k = (62.421, 63.205)
-            add(i, "tunnel", o["road"], k, nm, {"tunnel-13": "長約 632 公尺，圖釘在隧道中段。", "tunnel-jinwen": "長約 440 公尺，圖釘在隧道中段。"}.get(i, "進隧道前開頭燈、保持車距。"),
-                "OpenStreetMap 道路資料" if est else "公路監視器位置資料", o["source_url"], "2026-12", "推估", at=(o["lat"], o["lng"]))
-            note(i, "保留")
+        if o["type"] == "tunnel": note(i, "改用隧道兩端的座標，每座都標出北洞口和南洞口")
         elif i == "wildlife-9d-8k":
             add(i, "facility", "台9丁線", 8, "注意野生動物", "夜間和清晨請減速，留意突然穿越的動物。", "實地回報", None, "2026-12"); note(i, "保留；原座標偏了約 2 公里，已依里程更正")
         elif i.startswith("closed-"):
@@ -106,7 +121,7 @@ def build(raw, AX, orig):
 
     # ---------- 景點 ----------
     T = "https://www.taroko.gov.tw/ch/sglarticle/recommended-sights"
-    A = lambda i, road, k, n, d, s, u, at=None, r="保留": (add(i, "sight", road, k, n, d, s, u, "2026-12", at=at), note(i, r))
+    A = lambda i, road, k, n, d, s, u, at=None, r="保留": (add(i, "sight", road, k, n, RICHER.get(i, d), s, u, "2026-12", at=at), note(i, r))
     fix = "保留；原座標偏了約 2 公里，已依里程更正"
     A("poi-daqingshui", "台9線", None, "大清水遊憩區", "有觀景平台、停車場和公廁。開放狀況以現場公告為準。", "太魯閣國家公園", T, (24.218833, 121.688999), "保留；原里程是舊制，已拿掉")
     A("poi-huide", "台9線", None, "匯德休憩區（暫停開放）", "0403 地震後封閉，請勿進入。", "交通部觀光署", O_URL_HUIDE, (24.206972, 121.666694), "保留；原里程是舊制，已拿掉")
@@ -115,7 +130,16 @@ def build(raw, AX, orig):
     A("poi-guanyin-stone", "台9丁線", 44.18, "觀音石和觀音亭", "舊蘇花公路的地標。路窄，不要停在車道上。", "公路監視器位置資料", "https://taiwanok.net/t9d-44k-180/")
     A("poi-nanfangao-viewpoint", "台9丁線", 5, "南方澳觀景台", "可以俯瞰南方澳漁港和太平洋，有停車空間。", "交通部觀光署", "https://www.tad.gov.tw/m1.aspx?id=A12-00585&sNo=0001106", r=fix)
     A("poi-wuyan-jiao", "台9丁線", 10, "烏岩角觀景休息區", "可以看到烏岩角的海岸地景。", "公路局", "https://drivetaiwan.thb.gov.tw/tw/cp-3-10407-c801a-1.html", r=fix)
-    A("poi-9d-13k4-viewpoint", "台9丁線", 13, "台9丁線 13K 觀景台", "沿線的觀景點，停車請注意來車。", "公路局", "https://www.drivetaiwan.tw/tw/cp-2-91-c351d-1.html", r=fix)
+    A("poi-9d-13k4-viewpoint", "台9丁線", 13, "台9丁線 13K 觀景台", "沿線的觀景點，停車請注意來車。", "公路局", "https://drivetaiwan.thb.gov.tw/tw/cp-2-91-c351d-1.html", r=fix)
+
+    for i, road, la, ln, n, d in SIGHTS: add("poi-" + i, "sight", road, None, n, d, TOUR, TOUR_URL, "2026-12-30", "官方座標", at=(la, ln))
+    for i, road, la, ln, n, d in SIGHTS_OSM: add("poi-" + i, "sight", road, None, n, d, OSM, OSM_URL, "2026-12-31", at=(la, ln), where="位置取自 OpenStreetMap。")
+    for i, road, k, c, n, d, src, u, date, where in SIGHTS_MORE: add("poi-" + i, "sight", road, k, n, d, src, u, date, at=c, **({"where": where} if where else {}))
+    photos = Path(__file__).resolve().parent / "photos.json"
+    if photos.exists():
+        P = json.loads(photos.read_text("utf-8"))
+        for m in M:
+            if m["id"] in P: m["photo"] = P[m["id"]]
 
     # ---------- 施工 ----------
     W = lambda i, road, k, n, d, u, date, s, e: (add(i, "work", road, k, n, d, THB, u, date, start=s, end=e), note(i, "保留，已核對公路局公告原文"))
