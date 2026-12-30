@@ -70,7 +70,7 @@ function initMap() {
   $("#base").onclick = e => { const on = map.hasLayer(gray); (on ? photo : gray).addTo(map); map.removeLayer(on ? gray : photo); e.currentTarget.textContent = on ? "一般地圖" : "衛星圖"; };
 }
 function kmPoint(road, k) { const s = segs.find(x => x.road === road && x.km === k); if (s) return s.path[0]; const b = segs.find(x => x.road === road && x.km === k - 1); return b ? b.path[b.path.length - 1] : null; }
-function fit(anim) { map.fitBounds(L.latLngBounds(Object.values(roads).flat()), { paddingTopLeft: [24, phone.matches ? 60 : 72], paddingBottomRight: [24, phone.matches ? 122 : 40], animate: anim && !calm.matches }); }
+function fit(anim) { const tight = !phone.matches && map.getSize().x < 620; map.fitBounds(L.latLngBounds(Object.values(roads).flat()), { paddingTopLeft: [24, phone.matches ? 60 : tight ? 156 : 72], paddingBottomRight: [24, phone.matches ? 122 : tight ? 136 : 40], animate: anim && !calm.matches }); }
 function drawPins() {
   for (const t in TYPES) if (t !== "risk") layers[t].clearLayers();
   pins.clear();
