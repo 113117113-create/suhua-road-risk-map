@@ -105,4 +105,5 @@ footer{margin-top:auto;padding-top:32px;font-size:14px;color:var(--mute)}
  .pick{top:68px;width:92%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (min-width:821px) and (max-width:1000px){.maptools{flex-direction:column}}
 @media print{.chips,.maptools,.search,.tabs{display:none}}

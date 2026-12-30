@@ -39,7 +39,7 @@ let segs, marks, meta, roads, map, sel;
 const layers = {}, segLine = new Map(), pins = new Map();
 
 const say = t => { $("#live").textContent = t; };
-const load = async n => { const r = await fetch(`data/${n}.json`); if (!r.ok) throw Error(n); return r.json(); };
+const load = async n => { const r = await fetch(`data/${n}.json`, { cache: "no-cache" }); if (!r.ok) throw Error(n); return r.json(); };
 const workState = m => today < m.start ? "尚未開始" : today > m.end ? "公告期間已過" : "公告期間內";
 const allMarks = () => marks.concat(S.mine);
 
