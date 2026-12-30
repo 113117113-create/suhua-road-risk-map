@@ -158,7 +158,7 @@ TIPS = [
  dict(id="tip-fuel", road="台9線", k=127.0, name="網友提醒：先加油", source="機車環島攻略", url=B4, date="2026-08-14", desc="蘇花有些路段加油站相隔 30 到 40 公里，晚上不少站會打烊。進長隧道前先在南澳加滿。"),
  dict(id="tip-photo", road="台9線", at=(24.1905, 121.6604), name="網友提醒：不要為了拍照過馬路", source="騎士遊記", url=B2, date="2021-07-09", desc="在海岸線路段停車、跨到對向拍照非常危險。要拍照請停進遊憩區。"),
  dict(id="rule-zhongren", road="台9線", k=149.5, name="中仁隧道：普通重型機車試辦通行", source="公視新聞網", url="https://news.pts.org.tw/article/749163", date="2025-05-01", desc="50 到 250 c.c. 的機車可以走右側機車專用道，速限 50 公里，要開大燈，和前車保持 50 公尺。這是試辦，出發前請查公路局最新公告。"),
- dict(id="rule-abolished", road="台9丁線", at=(24.2347, 121.7095), name="和仁到大清水的舊路已廢止", source="公視新聞網", url="https://news.pts.org.tw/article/791324", date="2026-01-19", desc="行政院公告廢止台9丁線 64.262K 到 69.119K，約 5 公里。0403 地震後多處崩塌，不會再修復，請走台9線仁水隧道。"),
+ dict(id="rule-abolished", road="台9丁線", at=(24.2347, 121.7095), name="和仁到大清水的舊路已廢止", source="公視新聞網", url="https://news.pts.org.tw/article/791324", date="2026-01-19", desc="行政院公告廢止台9丁線 64.262K 到 69.119K，約 5 公里。0403 地震後多處崩塌，修復的可能性很低，請走台9線仁水隧道。"),
  dict(id="rule-truck", road="台9丁線", k=3.5, name="台9丁線限制大貨車", source="U-CAR", url="https://news.u-car.com.tw/news/article/64737", date="2021-01-13", desc="沒有通行證的大貨車不能走舊蘇花公路。沿線工廠、工地和商家可以申請，所以還是會遇到大車。"),
- dict(id="rule-rain", road="台9丁線", k=6.5, name="豪雨時可能提前封路", source="自由時報", url="https://news.ltn.com.tw/news/Hualien/breakingnews/5486373", date="2026-06-27", desc="雨量達到警戒時，公路局會先封閉台9丁線蘇澳到東澳、南澳到和平。下大雨前先查即時路況。"),
+ dict(id="rule-rain", road="台9丁線", k=6.5, name="豪雨時可能提前封路", source="自由時報", url="https://news.ltn.com.tw/news/Hualien/breakingnews/5486373", date="2026-06-27", desc="雨量達到警戒時，公路局可能提前封閉台9丁線蘇澳到東澳、南澳到和平。下大雨前先查即時路況。"),
 ]

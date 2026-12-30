@@ -124,8 +124,8 @@ def build(raw, AX, orig):
     A = lambda i, road, k, n, d, s, u, at=None, r="保留": (add(i, "sight", road, k, n, RICHER.get(i, d), s, u, "2026-12", at=at), note(i, r))
     fix = "保留；原座標偏了約 2 公里，已依里程更正"
     A("poi-daqingshui", "台9線", None, "大清水遊憩區", "有觀景平台、停車場和公廁。開放狀況以現場公告為準。", "太魯閣國家公園", T, (24.218833, 121.688999), "保留；原里程是舊制，已拿掉")
-    A("poi-huide", "台9線", None, "匯德休憩區（暫停開放）", "0403 地震後封閉，請勿進入。", "交通部觀光署", O_URL_HUIDE, (24.206972, 121.666694), "保留；原里程是舊制，已拿掉")
-    A("poi-huide-view", "台9線", None, "清水斷崖匯德觀景點（暫停開放）", "0403 地震後封閉，請勿前往。", "花蓮觀光資訊網", "https://hualien.travel/zh-tw/attraction/124/", (24.205056, 121.670944), "保留；原里程是舊制，已拿掉")
+    A("poi-huide", "台9線", None, "匯德休憩區（先確認有沒有開放）", "舊蘇花公路改建的步道，可以近看清水斷崖。0403 地震後可能封閉，查不到目前的開放公告，出發前請先問太魯閣國家公園。現場有封閉標示就不要進入。", "花蓮觀光資訊網", "https://hualien.travel/zh-tw/attraction/124/", (24.206972, 121.666694), "保留；原里程是舊制，已拿掉")
+    A("poi-huide-view", "台9線", None, "清水斷崖匯德觀景點（先確認有沒有開放）", "受地震和風災影響可能封閉，查不到目前的開放公告，出發前請先問太魯閣國家公園。現場有封閉標示就不要進入。", "花蓮觀光資訊網", "https://hualien.travel/zh-tw/attraction/124/", (24.205056, 121.670944), "保留；原里程是舊制，已拿掉")
     A("poi-chongde", "台9線", None, "崇德休憩區", "可以遠眺清水斷崖和海岸。", "太魯閣國家公園", T, (24.192167, 121.661333), "保留；原里程是舊制，已拿掉")
     A("poi-guanyin-stone", "台9丁線", 44.18, "觀音石和觀音亭", "舊蘇花公路的地標。路窄，不要停在車道上。", "公路監視器位置資料", "https://taiwanok.net/t9d-44k-180/")
     A("poi-nanfangao-viewpoint", "台9丁線", 5, "南方澳觀景台", "可以俯瞰南方澳漁港和太平洋，有停車空間。", "交通部觀光署", "https://www.tad.gov.tw/m1.aspx?id=A12-00585&sNo=0001106", r=fix)
@@ -149,4 +149,3 @@ def build(raw, AX, orig):
 
     return dict(meta=dict(updated=SNAP, original_count=len(ALL), count=len(M)), markers=M, original_review=review)
 
-O_URL_HUIDE = "https://media.taiwan.net.tw/zh-tw/portal/travel/details/attraction_376550000a_000099"
