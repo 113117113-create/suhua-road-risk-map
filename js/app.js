@@ -44,7 +44,7 @@ const layers = {}, segLine = new Map(), pins = new Map();
 
 const say = t => { $("#live").textContent = t; };
 const load = async n => { const r = await fetch(`data/${n}.json`, { cache: "no-cache" }); if (!r.ok) throw Error(n); return r.json(); };
-const workState = m => today < m.start ? "尚未開始" : today > m.end ? "公告期間已過" : "公告期間內";
+const workState = m => today < m.start ? `${+m.start.slice(5, 7)}/${+m.start.slice(8)} 開始` : today > m.end ? "公告期間已過" : "公告期間內";
 const allMarks = () => marks.concat(S.mine);
 
 // ---------- 地圖 ----------
@@ -261,7 +261,7 @@ function aboutView(v) {
     el("p", {}, `有 ${meta.conflict} 件的座標和里程差超過 1 公里，這裡以里程為準。隧道裡的定位常常不準，也有幾十件被填成同一個座標。另有 ${meta.skipped["沒有里程，座標離道路超過 60 公尺"] || 0} 件找不到確切位置，沒有算進來。`),
     el("p", {}, "沒有每段的車流量，所以不能換算成「每輛車的風險」。只有財物損失的事故（A3）也不在內。"),
     el("h3", {}, "資料來源"),
-    el("ul", {}, el("li", {}, "A1 事故 ", D(12818), "，A2 事故 ", D(13139)), el("li", {}, "歷年事故 ", D(161199), "、", D(167905), "、", D(172969), "、", D(177136)), el("li", {}, "測速點 ", D(7320), "，2026-12-31 下載"), el("li", {}, "落石、施工、重大事故：公路局公告、新聞和警政署資料，每個標記都附連結"), el("li", {}, "景點：交通部觀光署 ", D(7777), "，介紹經過改寫"), el("li", {}, "隧道洞口和沿線設施：© OpenStreetMap 貢獻者"), el("li", {}, "網友提醒：騎士遊記和環島攻略，是個人經驗，不是官方規定"), el("li", {}, "道路線形 © OpenStreetMap 貢獻者，ODbL 授權"), el("li", {}, "底圖：內政部國土測繪中心")),
+    el("ul", {}, el("li", {}, "A1 事故 ", D(12818), "，A2 事故 ", D(13139)), el("li", {}, "歷年事故 ", D(161199), "、", D(167905), "、", D(172969), "、", D(177136)), el("li", {}, "測速點 ", D(7320), "，2026-12-31 下載"), el("li", {}, `落石、施工、重大事故：公路局公告、新聞和警政署資料，每個標記都附連結。施工公告 ${meta.workChecked} 查核，過期的自動收起來`), el("li", {}, "景點：交通部觀光署 ", D(7777), "，介紹經過改寫"), el("li", {}, "隧道洞口和沿線設施：© OpenStreetMap 貢獻者"), el("li", {}, "網友提醒：騎士遊記和環島攻略，是個人經驗，不是官方規定"), el("li", {}, "道路線形 © OpenStreetMap 貢獻者，ODbL 授權"), el("li", {}, "底圖：內政部國土測繪中心")),
     el("p", { className: "note" }, "政府資料依「政府資料開放授權條款第 1 版」使用。"),
     el("h3", {}, "照片授權"), el("p", {}, "景點照片來自維基共享資源，作者都以下列授權開放使用。照片只有縮小，清單裡的小圖另外裁成同樣比例；採 CC BY-SA 授權的照片，縮小後的版本也用同一個授權分享。"),
     el("ul", { className: "credits" }, ...marks.filter(m => m.photo).sort((a, b) => b.lat - a.lat).map(m => el("li", {}, m.name + "：", ext(m.photo.page, m.photo.author), "，", ext(m.photo.licurl, m.photo.license)))),
@@ -270,7 +270,8 @@ function aboutView(v) {
 
 // ---------- 開始 ----------
 async function start() {
-  try { const [a, b, c] = await Promise.all([load("segments"), load("markers"), load("roads")]); segs = a.segments; meta = a.meta; marks = b.markers; roads = c; }
+  try { const [a, b, c] = await Promise.all([load("segments"), load("markers"), load("roads")]); segs = a.segments; meta = { ...a.meta, workChecked: b.meta.work_checked }; roads = c;
+    marks = b.markers.filter(m => m.type !== "work" || today <= m.end); }      // 過期的施工自動收起來
   catch { $("#lead").textContent = "資料讀取失敗，請重新整理。"; $("#home").hidden = true; return; }
   for (const m of marks) if (m.km.includes("–")) { const e = m.km.split("–")[1].match(/(\d+)K\+(\d+)/); m.kEnd = +e[1] + e[2] / 1000; }
   const bike = meta.vehicles.find(x => x[0] === "機車")[1];
